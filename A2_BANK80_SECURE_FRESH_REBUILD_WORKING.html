@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>A2 Secure Quiz • Bank 80</title>
+<style>
+:root{
+  --green:#40B070; --orange:#F09010; --bg1:#0b1220; --bg2:#050814;
+  --card:rgba(255,255,255,.07); --border:rgba(255,255,255,.12);
+  --text:#e5e7eb; --muted:#cbd5e1;
+}
+html,body{height:100%;margin:0;overflow:hidden;background:
+  radial-gradient(1200px 600px at 20% 10%, rgba(64,176,112,.22), transparent 60%),
+  radial-gradient(1000px 700px at 90% 30%, rgba(240,144,16,.18), transparent 55%),
+  linear-gradient(180deg,var(--bg1),var(--bg2));
+  color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;}
+.wrap{height:100%;display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;}
+.app{width:min(1200px,100%);}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;}
+.badge{background:linear-gradient(90deg, rgba(64,176,112,.35), rgba(240,144,16,.30));border:1px solid var(--border);
+  padding:6px 10px;border-radius:999px;font-weight:900;}
+.pills{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.pill{display:inline-flex;gap:8px;align-items:center;padding:6px 10px;border-radius:999px;
+  background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.10);font-size:12px;color:var(--muted);}
+.stage{position:relative;height:min(900px,86vh);background:linear-gradient(180deg, rgba(17,24,39,.82), rgba(17,24,39,.55));
+  border:1px solid var(--border);border-radius:18px;overflow:hidden;box-shadow:0 22px 60px rgba(0,0,0,.45);}
+canvas{position:absolute;inset:0;width:100%;height:100%;}
+.ui{position:absolute;inset:0;padding:16px;box-sizing:border-box;display:none;overflow:auto;}
+.ui.active{display:block;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;margin-top:42px;}
+.h1{font-size:22px;font-weight:900;margin:0 0 6px 0;}
+.p{margin:0 0 10px 0;color:var(--muted);line-height:1.35;}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 6px;}
+input[type="password"]{width:100%;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.14);
+  background:rgba(0,0,0,.25);color:var(--text);outline:none;}
+button{cursor:pointer;border:0;border-radius:14px;padding:12px 14px;font-weight:900;}
+.btnPrimary{background:linear-gradient(90deg,var(--green),var(--orange));color:#0b1220;}
+.btnGhost{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:var(--text);}
+button:disabled{opacity:.45;cursor:not-allowed;filter:saturate(.7);}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;}
+.opt{display:flex;align-items:flex-start;gap:10px;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.10);
+  background:rgba(255,255,255,.05);margin:8px 0;}
+.opt.locked{opacity:.80;pointer-events:none;}
+.opt input{margin-top:3px;}
+.opt.correct{background:rgba(34,197,94,.18);border-color:rgba(34,197,94,.45);}
+.opt.wrong{background:rgba(239,68,68,.16);border-color:rgba(239,68,68,.45);}
+.qTitle{font-weight:900;font-size:16px;margin:0 0 8px;}
+select{width:100%;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.25);
+  color:var(--text);outline:none;appearance:auto;}
+select, option, optgroup{color:#111827 !important;background:#ffffff !important;}
+.small{font-size:12px;color:var(--muted);white-space:pre-wrap;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+@media (max-width:780px){ .grid2{grid-template-columns:1fr;} }
+.lockscreen{position:absolute;inset:0;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;}
+.lockscreen.active{display:flex;}
+.lockcard{max-width:780px;width:100%;background:rgba(17,24,39,.95);border:1px solid rgba(239,68,68,.35);border-radius:18px;padding:16px;}
+.warn{color:#fecaca;}
+.inlineTimer{margin-top:8px;display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;
+  background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12);font-size:12px;color:var(--muted);}
+.feedbackRow{margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+.badgeOk{padding:6px 10px;border-radius:999px;background:rgba(34,197,94,.18);border:1px solid rgba(34,197,94,.45);color:var(--text);font-weight:900;}
+.badgeBad{padding:6px 10px;border-radius:999px;background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.45);color:var(--text);font-weight:900;}
+.badgeNeutral{padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:var(--muted);font-weight:800;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app">
+    <div class="topbar">
+      <div class="badge">A2 Bank 80 • Secure Quiz</div>
+      <div class="pills">
+        <div class="pill" id="timerPill">Time: --:--</div>
+        <div class="pill" id="metaPill">Not started</div>
+      </div>
+    </div>
+
+    <div class="stage">
+      <canvas id="cv"></canvas>
+
+      <div class="ui active" id="uiCode">
+        <div class="card">
+          <p class="h1">Access Code</p>
+          <p class="p">Enter the code to start.</p>
+          <label>Code</label>
+          <input id="codeInput" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter access code"/>
+          <div class="toolbar"><button class="btnPrimary" id="btnUnlock">Enter</button></div>
+          <div class="small">Bank: 80 • Attempt: 25 random • Time per question: 2:30</div>
+        </div>
+      </div>
+
+      <div class="ui" id="uiStart">
+        <div class="card">
+          <p class="h1">Instructions</p>
+          <p class="p">
+            • Each attempt draws <b>25 random questions</b> from the bank of <b>80</b>.<br/>
+            • If you leave the tab/window, the quiz locks immediately. The current question counts as wrong. Re-enter the code to continue and the quiz advances automatically.
+          </p>
+          <div class="toolbar"><button class="btnPrimary" id="btnStart">Start</button></div>
+        </div>
+      </div>
+
+      <div class="ui" id="uiQuiz">
+        <div class="card">
+          <div class="toolbar" style="justify-content:space-between;">
+            <div class="pill" id="qPill">Q</div>
+            <div class="pill" id="securityPill">Security: OK</div>
+          </div>
+          <div id="qbox" style="margin-top:10px;"></div>
+          <div class="toolbar">
+            <button class="btnPrimary" id="btnConfirm">Check answers</button>
+            <button class="btnGhost" id="btnNext">Next question</button>
+          </div>
+          <div class="small">After checking, your answer is locked.</div>
+        </div>
+      </div>
+
+      <div class="ui" id="uiResults">
+        <div class="card">
+          <p class="h1">Results</p>
+          <div class="grid2">
+            <div class="card" style="margin-top:0;background:rgba(240,144,16,.08);border-color:rgba(240,144,16,.24)">
+              <p class="h1" style="font-size:18px;margin:0 0 6px;">Final Grade</p>
+              <p class="p" id="finalGrade" style="font-size:22px;font-weight:900;margin:0;"></p>
+              <p class="small" id="finalMeta"></p>
+            </div>
+            <div class="card" style="margin-top:0;">
+              <p class="h1" style="font-size:16px;margin-bottom:8px;">Security Log</p>
+              <div class="small" id="securityLog">No incidents.</div>
+            </div>
+          </div>
+          <div class="toolbar"><button class="btnPrimary" id="btnRestart">Restart</button></div>
+        </div>
+      </div>
+
+      <div class="lockscreen" id="lockscreen">
+        <div class="lockcard">
+          <p class="h1 warn">Security Check</p>
+          <p class="p warn" id="lockReason">Re-enter the access code to continue.</p>
+          <label>Access code</label>
+          <input id="resumeCodeInput" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter access code"/>
+          <div class="toolbar">
+            <button class="btnPrimary" id="btnResume">Continue</button>
+            <button class="btnGhost" id="btnRestart2">Restart</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = {"access_code": "2025", "sample_size": 25, "default_seconds": 150, "bank": [{"type": "match_one", "skill": "Matching vocabulary", "stem": "Match each word on the left with its correct definition on the right: lazy", "choices": {"A": "a person who is kind, loving, and helpful to others", "B": "a person who is not careful in work, clothes, or habits", "C": "a person who always tells other people what to do", "D": "a person who can do things alone without depending on others", "E": "a person who uses too much food, money, water, or time", "F": "a person who does not like to work or make an effort", "G": "a person who motivates others to do good things", "H": "a person who thinks only about themselves and not about others", "I": "a person who is untidy and disorganized", "J": "a person who does not easily change their opinion"}, "answer": "F"}, {"type": "match_one", "skill": "Matching vocabulary", "stem": "Match each word on the left with its correct definition on the right: selfish", "choices": {"A": "a person who is kind, loving, and helpful to others", "B": "a person who is not careful in work, clothes, or habits", "C": "a person who always tells other people what to do", "D": "a person who can do things alone without depending on others", "E": "a person who uses too much food, money, water, or time", "F": "a person who does not like to work or make an effort", "G": "a person who motivates others to do good things", "H": "a person who thinks only about themselves and not about others", "I": "a person who is untidy and disorganized", "J": "a person who does not easily change their opinion"}, "answer": "H"}, {"type": "match_one", "skill": "Matching vocabulary", "stem": "Match each word on the left with its correct definition on the right: stubborn", "choices": {"A": "a person who is kind, loving, and helpful to others", "B": "a person who is not careful in work, clothes, or habits", "C": "a person who always tells other people what to do", "D": "a person who can do things alone without depending on others", "E": "a person who uses too much food, money, water, or time", "F": "a person who does not like to work or make an effort", "G": "a person who motivates others to do good things", "H": "a person who thinks only about themselves and not about others", "I": "a person who is untidy and disorganized", "J": "a person who does not easily change their opinion"}, "answer": "J"}, {"type": "match_one", "skill": "Matching vocabulary", "stem": "Match each word on the left with its correct definition on the right: bossy", "choices": {"A": "a person who is kind, loving, and helpful to others", "B": "a person who is not careful in work, clothes, or habits", "C": "a person who always tells other people what to do", "D": "a person who can do things alone without depending on others", "E": "a person who uses too much food, money, water, or time", "F": "a person who does not like to work or make an effort", "G": "a person who motivates others to do good things", "H": "a person who thinks only about themselves and not about others", "I": "a person who is untidy and disorganized", "J": "a person who does not easily change their opinion"}, "answer": "C"}, {"type": "match_one", "skill": "Matching vocabulary", "stem": "Match each word on the left with its correct definition on the right: messy", "choices": {"A": "a person who is kind, loving, and helpful to others", "B": "a person who is not careful in work, clothes, or habits", "C": "a person who always tells other people what to do", "D": "a person who can do things alone without depending on others", "E": "a person who uses too much food, money, water, or time", "F": "a person who does not like to work or make an effort", "G": "a person who motivates others to do good things", "H": "a person who thinks only about themselves and not about others", "I": "a person who is untidy and disorganized", "J": "a person who does not easily change their opinion"}, "answer": "I"}, {"type": "match_one", "skill": "Matching vocabulary", "stem": "Match each word on the left with its correct definition on the right: caring", "choices": {"A": "a person who is kind, loving, and helpful to others", "B": "a person who is not careful in work, clothes, or habits", "C": "a person who always tells other people what to do", "D": "a person who can do things alone without depending on others", "E": "a person who uses too much food, money, water, or time", "F": "a person who does not like to work or make an effort", "G": "a person who motivates others to do good things", "H": "a person who thinks only about themselves and not about others", "I": "a person who is untidy and disorganized", "J": "a person who does not easily change their opinion"}, "answer": "A"}, {"type": "match_one", "skill": "Matching vocabulary", "stem": "Match each word on the left with its correct definition on the right: sloppy", "choices": {"A": "a person who is kind, loving, and helpful to others", "B": "a person who is not careful in work, clothes, or habits", "C": "a person who always tells other people what to do", "D": "a person who can do things alone without depending on others", "E": "a person who uses too much food, money, water, or time", "F": "a person who does not like to work or make an effort", "G": "a person who motivates others to do good things", "H": "a person who thinks only about themselves and not about others", "I": "a person who is untidy and disorganized", "J": "a person who does not easily change their opinion"}, "answer": "B"}, {"type": "match_one", "skill": "Matching vocabulary", "stem": "Match each word on the left with its correct definition on the right: wasteful", "choices": {"A": "a person who is kind, loving, and helpful to others", "B": "a person who is not careful in work, clothes, or habits", "C": "a person who always tells other people what to do", "D": "a person who can do things alone without depending on others", "E": "a person who uses too much food, money, water, or time", "F": "a person who does not like to work or make an effort", "G": "a person who motivates others to do good things", "H": "a person who thinks only about themselves and not about others", "I": "a person who is untidy and disorganized", "J": "a person who does not easily change their opinion"}, "answer": "E"}, {"type": "match_one", "skill": "Matching vocabulary", "stem": "Match each word on the left with its correct definition on the right: inspiring", "choices": {"A": "a person who is kind, loving, and helpful to others", "B": "a person who is not careful in work, clothes, or habits", "C": "a person who always tells other people what to do", "D": "a person who can do things alone without depending on others", "E": "a person who uses too much food, money, water, or time", "F": "a person who does not like to work or make an effort", "G": "a person who motivates others to do good things", "H": "a person who thinks only about themselves and not about others", "I": "a person who is untidy and disorganized", "J": "a person who does not easily change their opinion"}, "answer": "G"}, {"type": "match_one", "skill": "Matching vocabulary", "stem": "Match each word on the left with its correct definition on the right: independent", "choices": {"A": "a person who is kind, loving, and helpful to others", "B": "a person who is not careful in work, clothes, or habits", "C": "a person who always tells other people what to do", "D": "a person who can do things alone without depending on others", "E": "a person who uses too much food, money, water, or time", "F": "a person who does not like to work or make an effort", "G": "a person who motivates others to do good things", "H": "a person who thinks only about themselves and not about others", "I": "a person who is untidy and disorganized", "J": "a person who does not easily change their opinion"}, "answer": "D"}, {"type": "mcq", "skill": "Present simple / Verb to be", "stem": "Choose the correct option to complete the sentence. My sister ___ a nurse at the local hospital.", "options": ["am", "are", "be", "is"], "answer": 3}, {"type": "mcq", "skill": "Present simple / Verb to be", "stem": "Choose the correct option to complete the sentence. They ___ not from Bogotá; they are from Pasto.", "options": ["are", "am", "is", "be"], "answer": 0}, {"type": "mcq", "skill": "Present simple / Verb to be", "stem": "Choose the correct option to complete the sentence. ___ you tired after class?", "options": ["Am", "Is", "Are", "Be"], "answer": 2}, {"type": "mcq", "skill": "Present simple / Verb to be", "stem": "Choose the correct option to complete the sentence. Carlos usually ___ coffee before work.", "options": ["drink", "drinks", "drank", "drinking"], "answer": 1}, {"type": "mcq", "skill": "Present simple / Verb to be", "stem": "Choose the correct option to complete the sentence. We ___ English on Mondays and Wednesdays.", "options": ["study", "studies", "studying", "studied"], "answer": 0}, {"type": "mcq", "skill": "Present simple / Verb to be", "stem": "Choose the correct option to complete the sentence. My parents ___ TV after dinner.", "options": ["watches", "watched", "watch", "watching"], "answer": 2}, {"type": "mcq", "skill": "Present simple / Verb to be", "stem": "Choose the correct option to complete the sentence. Laura ___ to school by bus every day.", "options": ["go", "going", "went", "goes"], "answer": 3}, {"type": "mcq", "skill": "Present simple / Verb to be", "stem": "Choose the correct option to complete the sentence. I ___ my homework at night because I work in the afternoon.", "options": ["did", "do", "doing", "does"], "answer": 1}, {"type": "mcq", "skill": "Present simple / Verb to be", "stem": "Choose the correct option to complete the sentence. ___ your teacher strict?", "options": ["Is", "Do", "Does", "Are"], "answer": 0}, {"type": "mcq", "skill": "Present simple / Verb to be", "stem": "Choose the correct option to complete the sentence. My friends ___ very excited about the school trip.", "options": ["is", "am", "are", "be"], "answer": 2}, {"type": "mcq", "skill": "Present simple / Verb to be", "stem": "Choose the correct option to complete the sentence. The store ___ at 8:00 a.m. every day.", "options": ["open", "opening", "opened", "opens"], "answer": 3}, {"type": "mcq", "skill": "Present simple / Verb to be", "stem": "Choose the correct option to complete the sentence. He ___ not like noisy places.", "options": ["does", "do", "are", "is"], "answer": 0}, {"type": "mcq", "skill": "Present simple / Verb to be", "stem": "Choose the correct option to complete the sentence. ___ they live near the university?", "options": ["Does", "Do", "Is", "Are"], "answer": 1}, {"type": "mcq", "skill": "Present simple / Verb to be", "stem": "Choose the correct option to complete the sentence. My dog ___ in the yard when it is sunny.", "options": ["play", "played", "plays", "playing"], "answer": 2}, {"type": "mcq", "skill": "Present simple / Verb to be", "stem": "Choose the correct option to complete the sentence. I ___ not late for class because I leave home early.", "options": ["are", "is", "be", "am"], "answer": 3}, {"type": "mcq", "skill": "Third person rules", "stem": "Choose the correct verb form. Ana ___ her teeth after every meal.", "options": ["brushes", "brush", "brushing", "brushed"], "answer": 0}, {"type": "mcq", "skill": "Third person rules", "stem": "Choose the correct verb form. Mateo ___ English videos on YouTube every weekend.", "options": ["watch", "watched", "watches", "watching"], "answer": 2}, {"type": "mcq", "skill": "Third person rules", "stem": "Choose the correct verb form. My uncle ___ his car on Sundays.", "options": ["wash", "washes", "washed", "washing"], "answer": 1}, {"type": "mcq", "skill": "Third person rules", "stem": "Choose the correct verb form. The baby ___ when she is hungry.", "options": ["cry", "crying", "cried", "cries"], "answer": 3}, {"type": "mcq", "skill": "Third person rules", "stem": "Choose the correct verb form. Daniel ___ to the gym before work.", "options": ["goes", "go", "going", "went"], "answer": 0}, {"type": "mcq", "skill": "Third person rules", "stem": "Choose the correct verb form. My cousin ___ lunch at school.", "options": ["having", "have", "has", "had"], "answer": 2}, {"type": "mcq", "skill": "Third person rules", "stem": "Choose the correct verb form. Sara ___ her homework before dinner.", "options": ["finish", "finishes", "finished", "finishing"], "answer": 1}, {"type": "mcq", "skill": "Third person rules", "stem": "Choose the correct verb form. The train ___ at 6:30 every morning.", "options": ["leave", "leaving", "left", "leaves"], "answer": 3}, {"type": "mcq", "skill": "Third person rules", "stem": "Choose the correct verb form. He ___ his keys in the same place every day.", "options": ["puts", "put", "putting", "putted"], "answer": 0}, {"type": "mcq", "skill": "Third person rules", "stem": "Choose the correct verb form. My teacher ___ us extra practice when we need help.", "options": ["give", "gave", "gives", "giving"], "answer": 2}, {"type": "match_one", "skill": "Matching short conversations", "stem": "Are you at home now?", "choices": {"A": "Yes, she was there with her sister.", "B": "Yes, he does. He plays every Saturday.", "C": "Yes, I am. I have a test tomorrow.", "D": "Of course. Give it to me.", "E": "Yes, they are. They already bought the tickets.", "F": "Yes, it is. There are 30 desks.", "G": "No, I am not. I am at the office.", "H": "No, I didn’t. I was sick.", "I": "I visited my grandmother in Ipiales.", "J": "Only on weekends. My mother cooks during the week."}, "answer": "G"}, {"type": "match_one", "skill": "Matching short conversations", "stem": "Does your brother play soccer?", "choices": {"A": "Yes, she was there with her sister.", "B": "Yes, he does. He plays every Saturday.", "C": "Yes, I am. I have a test tomorrow.", "D": "Of course. Give it to me.", "E": "Yes, they are. They already bought the tickets.", "F": "Yes, it is. There are 30 desks.", "G": "No, I am not. I am at the office.", "H": "No, I didn’t. I was sick.", "I": "I visited my grandmother in Ipiales.", "J": "Only on weekends. My mother cooks during the week."}, "answer": "B"}, {"type": "match_one", "skill": "Matching short conversations", "stem": "Did you go to the meeting yesterday?", "choices": {"A": "Yes, she was there with her sister.", "B": "Yes, he does. He plays every Saturday.", "C": "Yes, I am. I have a test tomorrow.", "D": "Of course. Give it to me.", "E": "Yes, they are. They already bought the tickets.", "F": "Yes, it is. There are 30 desks.", "G": "No, I am not. I am at the office.", "H": "No, I didn’t. I was sick.", "I": "I visited my grandmother in Ipiales.", "J": "Only on weekends. My mother cooks during the week."}, "answer": "H"}, {"type": "match_one", "skill": "Matching short conversations", "stem": "Was Laura at the party last night?", "choices": {"A": "Yes, she was there with her sister.", "B": "Yes, he does. He plays every Saturday.", "C": "Yes, I am. I have a test tomorrow.", "D": "Of course. Give it to me.", "E": "Yes, they are. They already bought the tickets.", "F": "Yes, it is. There are 30 desks.", "G": "No, I am not. I am at the office.", "H": "No, I didn’t. I was sick.", "I": "I visited my grandmother in Ipiales.", "J": "Only on weekends. My mother cooks during the week."}, "answer": "A"}, {"type": "match_one", "skill": "Matching short conversations", "stem": "Are they going to travel in June?", "choices": {"A": "Yes, she was there with her sister.", "B": "Yes, he does. He plays every Saturday.", "C": "Yes, I am. I have a test tomorrow.", "D": "Of course. Give it to me.", "E": "Yes, they are. They already bought the tickets.", "F": "Yes, it is. There are 30 desks.", "G": "No, I am not. I am at the office.", "H": "No, I didn’t. I was sick.", "I": "I visited my grandmother in Ipiales.", "J": "Only on weekends. My mother cooks during the week."}, "answer": "E"}, {"type": "match_one", "skill": "Matching short conversations", "stem": "What did you do last weekend?", "choices": {"A": "Yes, she was there with her sister.", "B": "Yes, he does. He plays every Saturday.", "C": "Yes, I am. I have a test tomorrow.", "D": "Of course. Give it to me.", "E": "Yes, they are. They already bought the tickets.", "F": "Yes, it is. There are 30 desks.", "G": "No, I am not. I am at the office.", "H": "No, I didn’t. I was sick.", "I": "I visited my grandmother in Ipiales.", "J": "Only on weekends. My mother cooks during the week."}, "answer": "I"}, {"type": "match_one", "skill": "Matching short conversations", "stem": "Will you help me with this exercise?", "choices": {"A": "Yes, she was there with her sister.", "B": "Yes, he does. He plays every Saturday.", "C": "Yes, I am. I have a test tomorrow.", "D": "Of course. Give it to me.", "E": "Yes, they are. They already bought the tickets.", "F": "Yes, it is. There are 30 desks.", "G": "No, I am not. I am at the office.", "H": "No, I didn’t. I was sick.", "I": "I visited my grandmother in Ipiales.", "J": "Only on weekends. My mother cooks during the week."}, "answer": "D"}, {"type": "match_one", "skill": "Matching short conversations", "stem": "Do you usually cook dinner?", "choices": {"A": "Yes, she was there with her sister.", "B": "Yes, he does. He plays every Saturday.", "C": "Yes, I am. I have a test tomorrow.", "D": "Of course. Give it to me.", "E": "Yes, they are. They already bought the tickets.", "F": "Yes, it is. There are 30 desks.", "G": "No, I am not. I am at the office.", "H": "No, I didn’t. I was sick.", "I": "I visited my grandmother in Ipiales.", "J": "Only on weekends. My mother cooks during the week."}, "answer": "J"}, {"type": "match_one", "skill": "Matching short conversations", "stem": "Is your classroom big?", "choices": {"A": "Yes, she was there with her sister.", "B": "Yes, he does. He plays every Saturday.", "C": "Yes, I am. I have a test tomorrow.", "D": "Of course. Give it to me.", "E": "Yes, they are. They already bought the tickets.", "F": "Yes, it is. There are 30 desks.", "G": "No, I am not. I am at the office.", "H": "No, I didn’t. I was sick.", "I": "I visited my grandmother in Ipiales.", "J": "Only on weekends. My mother cooks during the week."}, "answer": "F"}, {"type": "match_one", "skill": "Matching short conversations", "stem": "Are you going to study tonight?", "choices": {"A": "Yes, she was there with her sister.", "B": "Yes, he does. He plays every Saturday.", "C": "Yes, I am. I have a test tomorrow.", "D": "Of course. Give it to me.", "E": "Yes, they are. They already bought the tickets.", "F": "Yes, it is. There are 30 desks.", "G": "No, I am not. I am at the office.", "H": "No, I didn’t. I was sick.", "I": "I visited my grandmother in Ipiales.", "J": "Only on weekends. My mother cooks during the week."}, "answer": "C"}, {"type": "gap", "skill": "Fill in the gap", "stem": "Read the context and choose the best option to complete the sentence. Yesterday, we ___ to the museum and took many photos.", "options": ["go", "went", "going", "gone"], "answer": 1}, {"type": "gap", "skill": "Fill in the gap", "stem": "Read the context and choose the best option to complete the sentence. My mother ___ dinner early because she was hungry.", "options": ["cooking", "cooks", "cook", "cooked"], "answer": 3}, {"type": "gap", "skill": "Fill in the gap", "stem": "Read the context and choose the best option to complete the sentence. They ___ at the concert last night because they had to work.", "options": ["weren’t", "wasn’t", "didn’t be", "aren’t"], "answer": 0}, {"type": "gap", "skill": "Fill in the gap", "stem": "Read the context and choose the best option to complete the sentence. ___ you at home when I called?", "options": ["Did", "Was", "Were", "Are"], "answer": 2}, {"type": "gap", "skill": "Fill in the gap", "stem": "Read the context and choose the best option to complete the sentence. Juan ___ his phone on the bus yesterday.", "options": ["lose", "lost", "losing", "loses"], "answer": 1}, {"type": "gap", "skill": "Fill in the gap", "stem": "Read the context and choose the best option to complete the sentence. I ___ my best friend in 2022 at university.", "options": ["meet", "meeting", "meets", "met"], "answer": 3}, {"type": "gap", "skill": "Fill in the gap", "stem": "Read the context and choose the best option to complete the sentence. The children ___ football in the park yesterday afternoon.", "options": ["played", "play", "playing", "plays"], "answer": 0}, {"type": "gap", "skill": "Fill in the gap", "stem": "Read the context and choose the best option to complete the sentence. My father ___ not drive to work yesterday because the car had a problem.", "options": ["does", "was", "did", "do"], "answer": 2}, {"type": "gap", "skill": "Fill in the gap", "stem": "Read the context and choose the best option to complete the sentence. She ___ very nervous before the interview, but later she felt calm.", "options": ["were", "was", "be", "is"], "answer": 1}, {"type": "gap", "skill": "Fill in the gap", "stem": "Read the context and choose the best option to complete the sentence. We ___ not buy bread because the bakery was closed.", "options": ["do", "were", "does", "did"], "answer": 3}, {"type": "gap", "skill": "Fill in the gap", "stem": "Read the context and choose the best option to complete the sentence. Look at those dark clouds! It ___.", "options": ["is going to rain", "rains", "will rain", "raining"], "answer": 0}, {"type": "gap", "skill": "Fill in the gap", "stem": "Read the context and choose the best option to complete the sentence. I think our team ___ the match.", "options": ["is going to win", "won", "will win", "wins"], "answer": 2}, {"type": "gap", "skill": "Fill in the gap", "stem": "Read the context and choose the best option to complete the sentence. We ___ visit my aunt next Sunday; the plan is already organized.", "options": ["do", "are going to", "did", "will"], "answer": 1}, {"type": "gap", "skill": "Fill in the gap", "stem": "Read the context and choose the best option to complete the sentence. Don’t worry. I ___ carry your bags.", "options": ["was", "do", "am going to", "will"], "answer": 3}, {"type": "gap", "skill": "Fill in the gap", "stem": "Read the context and choose the best option to complete the sentence. Andrea ___ study medicine after she finishes school; that is her plan.", "options": ["is going to", "will", "does", "did"], "answer": 0}, {"type": "dialogue", "skill": "Short conversations", "stem": "Read the short conversation and choose the best answer.\nA: Where’s Tom? B: He ___ in the library now.", "options": ["be", "was", "is", "are"], "answer": 2}, {"type": "dialogue", "skill": "Short conversations", "stem": "Read the short conversation and choose the best answer.\nA: Why ___ your sister crying yesterday? B: Because she lost her wallet.", "options": ["was", "is", "are", "did"], "answer": 0}, {"type": "dialogue", "skill": "Short conversations", "stem": "Read the short conversation and choose the best answer.\nA: What time ___ the class start on Mondays? B: At 7:00 a.m.", "options": ["do", "did", "is", "does"], "answer": 3}, {"type": "dialogue", "skill": "Short conversations", "stem": "Read the short conversation and choose the best answer.\nA: Did they finish the project? B: Yes, they ___ it last night.", "options": ["finish", "finished", "finishes", "are finishing"], "answer": 1}, {"type": "dialogue", "skill": "Short conversations", "stem": "Read the short conversation and choose the best answer.\nA: Is Camila going to buy the tickets online? B: Yes, she ___ them tonight.", "options": ["buys", "bought", "is going to buy", "will bought"], "answer": 2}, {"type": "dialogue", "skill": "Short conversations", "stem": "Read the short conversation and choose the best answer.\nA: Who usually ___ the dishes in your house? B: My brother does.", "options": ["washes", "wash", "washed", "washing"], "answer": 0}, {"type": "dialogue", "skill": "Short conversations", "stem": "Read the short conversation and choose the best answer.\nA: ___ you hungry right now? B: Yes, I am.", "options": ["Was", "Is", "Do", "Are"], "answer": 3}, {"type": "dialogue", "skill": "Short conversations", "stem": "Read the short conversation and choose the best answer.\nA: What ___ you do after class yesterday? B: I went home and rested.", "options": ["do", "did", "does", "were"], "answer": 1}, {"type": "dialogue", "skill": "Short conversations", "stem": "Read the short conversation and choose the best answer.\nA: The phone is ringing. B: I ___ answer it.", "options": ["am going to", "did", "will", "do"], "answer": 2}, {"type": "dialogue", "skill": "Short conversations", "stem": "Read the short conversation and choose the best answer.\nA: Why is Felipe taking an umbrella? B: Because he thinks it ___.", "options": ["is going to rain", "rain", "rains", "rained"], "answer": 0}, {"type": "dialogue", "skill": "Short conversations", "stem": "Read the short conversation and choose the best answer.\nA: Where ___ your parents last weekend? B: They were in Cali.", "options": ["did", "are", "is", "were"], "answer": 3}, {"type": "dialogue", "skill": "Short conversations", "stem": "Read the short conversation and choose the best answer.\nA: Does your teacher give a lot of homework? B: Yes, she ___ homework every Friday.", "options": ["give", "gives", "gave", "giving"], "answer": 1}, {"type": "dialogue", "skill": "Short conversations", "stem": "Read the short conversation and choose the best answer.\nA: ___ Maria like science fiction movies? B: No, she prefers comedies.", "options": ["Is", "Do", "Does", "Was"], "answer": 2}, {"type": "dialogue", "skill": "Short conversations", "stem": "Read the short conversation and choose the best answer.\nA: What are your plans for vacation? B: We ___ in a small hotel near the beach.", "options": ["are going to stay", "stay", "stayed", "will stayed"], "answer": 0}, {"type": "dialogue", "skill": "Short conversations", "stem": "Read the short conversation and choose the best answer.\nA: Was the math exam difficult? B: Yes, it ___ very hard for me.", "options": ["are", "were", "is", "was"], "answer": 3}, {"type": "reading", "skill": "Reading & context", "stem": "Read the short text and choose the correct answer.\nSofia is a responsible student. She gets up at 5:30, makes her bed, and reviews her notes before class. Yesterday she arrived early because she wanted to talk to her teacher.\nWhat is true about Sofia?", "options": ["She never prepares for class.", "She usually wakes up early and studies before class.", "She arrived late yesterday.", "She talked to her teacher because she was angry."], "answer": 1}, {"type": "reading", "skill": "Reading & context", "stem": "Read the short text and choose the correct answer.\nWe bought paint, brushes, and paper because tomorrow we are going to make posters for the school festival.\nWhat are they going to do tomorrow?", "options": ["Visit a museum", "Clean the classroom", "Buy a school", "Make posters"], "answer": 3}, {"type": "reading", "skill": "Reading & context", "stem": "Read the short text and choose the correct answer.\nMr. Ruiz teaches math. He explains difficult topics clearly, listens to his students, and always encourages them to keep trying.\nWhich word best describes Mr. Ruiz?", "options": ["inspiring", "selfish", "messy", "wasteful"], "answer": 0}, {"type": "reading", "skill": "Reading & context", "stem": "Read the short text and choose the correct answer.\nMy cousin Paula is very independent. She lives alone, cooks her own meals, and solves her problems without asking for help all the time.\nWhat does independent mean in this context?", "options": ["She is rude to people.", "She always needs help.", "She can do things by herself.", "She is afraid of new things."], "answer": 2}, {"type": "reading", "skill": "Reading & context", "stem": "Read the short text and choose the correct answer.\nLast Saturday, Andrés didn’t go out with his friends. He stayed home because he was tired and needed to finish a school project.\nWhy did Andrés stay home?", "options": ["Because he wanted to go shopping", "Because he was tired and had a school project", "Because he was at a party", "Because he was bored with his friends"], "answer": 1}]};
+
+// Explicit DOM refs (Safari/iPhone safe)
+const $ = (id)=>document.getElementById(id);
+const uiCode=$("uiCode"), uiStart=$("uiStart"), uiQuiz=$("uiQuiz"), uiResults=$("uiResults");
+const codeInput=$("codeInput"), btnUnlock=$("btnUnlock"), btnStart=$("btnStart");
+const timerPill=$("timerPill"), metaPill=$("metaPill"), qPill=$("qPill"), securityPill=$("securityPill");
+const qbox=$("qbox"), btnConfirm=$("btnConfirm"), btnNext=$("btnNext");
+const finalGrade=$("finalGrade"), finalMeta=$("finalMeta"), securityLog=$("securityLog");
+const lockscreen=$("lockscreen"), lockReason=$("lockReason"), resumeCodeInput=$("resumeCodeInput"), btnResume=$("btnResume");
+const btnRestart=$("btnRestart"), btnRestart2=$("btnRestart2");
+
+// Canvas decoration
+const cv=$("cv"), ctx=cv.getContext("2d");
+function fit(){
+  const r=cv.getBoundingClientRect();
+  const dpr=Math.max(1, window.devicePixelRatio||1);
+  cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  draw();
+}
+window.addEventListener("resize", fit);
+function draw(){
+  const w=cv.clientWidth, h=cv.clientHeight;
+  ctx.clearRect(0,0,w,h);
+  ctx.globalAlpha=.14; ctx.strokeStyle="rgba(255,255,255,.14)";
+  const step=Math.max(22, Math.floor(Math.min(w,h)/18));
+  for(let x=0;x<w;x+=step){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
+  for(let y=0;y<h;y+=step){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+  ctx.globalAlpha=1;
+  const grad=ctx.createLinearGradient(0,0,w,0);
+  grad.addColorStop(0,"rgba(64,176,112,.22)");
+  grad.addColorStop(1,"rgba(240,144,16,.18)");
+  ctx.fillStyle=grad; ctx.fillRect(0,0,w,Math.max(54,h*0.08));
+  ctx.fillStyle="rgba(255,255,255,.75)";
+  ctx.font="800 14px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+  ctx.fillText("Secure Canvas Assessment", 16, 30);
+  ctx.fillStyle="rgba(255,255,255,.55)";
+  ctx.font="700 12px system-ui, -apple-system, Segoe UI, Roboto, Arial";
+  ctx.fillText("Random 25 from Bank of 80", 16, 48);
+}
+fit();
+
+// Helpers
+const ui={code:uiCode, start:uiStart, quiz:uiQuiz, results:uiResults};
+function show(k){ Object.values(ui).forEach(x=>x.classList.remove("active")); ui[k].classList.add("active"); }
+function pad2(n){ return n<10?("0"+n):(""+n); }
+function fmt(sec){ const m=Math.floor(sec/60), s=sec%60; return pad2(m)+":"+pad2(s); }
+function setTimer(sec){
+  const txt = (sec==null) ? "Time: --:--" : ("Time: "+fmt(sec));
+  timerPill.textContent = txt;
+  const inline=document.getElementById("qTimerInline");
+  if(inline) inline.textContent = txt;
+}
+function setMeta(t){ metaPill.textContent=t; }
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function esc(s){ return (s||"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;"); }
+
+// State
+const S={phase:"code", sel:[], idx:0, ans:{}, lock:{}, shuf:{},
+         t:{id:null,left:0}, sec:{started:false,locked:false,inc:[],ignoreUntil:0},
+         score:{correct:0,wrong:0}};
+function clearT(){ if(S.t.id){ clearInterval(S.t.id); S.t.id=null; } }
+function startT(){
+  clearT();
+  S.t.left = DATA.default_seconds || 150;
+  setTimer(S.t.left);
+  S.t.id=setInterval(()=>{
+    if(S.sec.locked||S.phase!=="quiz") return;
+    S.t.left = Math.max(0, S.t.left-1);
+    setTimer(S.t.left);
+    if(S.t.left===0){ forceWrong("Time limit exceeded"); nextQ(); }
+  },1000);
+}
+
+function pick(){
+  const total=DATA.bank.length, needed=DATA.sample_size||25;
+  const idxs=Array.from({length:total},(_,i)=>i);
+  S.sel=shuffle(idxs).slice(0, needed);
+  S.idx=0; S.ans={}; S.lock={}; S.shuf={}; S.score={correct:0,wrong:0};
+  for(const gi of S.sel){
+    const q=DATA.bank[gi];
+    if(q && (q.type==="mcq"||q.type==="gap"||q.type==="dialogue"||q.type==="reading")){
+      const perm=shuffle(q.options.map((_,i)=>i));
+      const newOpts=perm.map(i=>q.options[i]);
+      const newCorrect=perm.indexOf(Number(q.answer));
+      S.shuf[String(gi)]={options:newOpts, answer:newCorrect};
+    }
+  }
+}
+
+function qNow(){
+  const gi=S.sel[S.idx];
+  const q=DATA.bank[gi];
+  const sh=S.shuf[String(gi)];
+  if(sh && (q.type==="mcq"||q.type==="gap"||q.type==="dialogue"||q.type==="reading")){
+    return Object.assign({}, q, {options: sh.options, answer: sh.answer});
+  }
+  return q;
+}
+
+function updateBadges(ok){
+  const badge=document.getElementById("badgeResult");
+  const count=document.getElementById("badgeCount");
+  if(badge){
+    badge.className = ok ? "badgeOk" : "badgeBad";
+    badge.textContent = ok ? "Correct" : "Incorrect";
+  }
+  if(count){
+    count.textContent = "Correct: "+S.score.correct+" • Incorrect: "+S.score.wrong;
+  }
+}
+
+function render(){
+  const q=qNow();
+  const key="q"+S.idx;
+  const locked=!!S.lock[key];
+  const saved=S.ans[key];
+
+  btnConfirm.disabled = locked;
+  qPill.textContent = "Q "+(S.idx+1)+" / "+S.sel.length+" • "+q.skill;
+
+  qbox.innerHTML="";
+  qbox.insertAdjacentHTML("beforeend", '<p class="qTitle">'+esc(q.stem)+'</p>');
+  qbox.insertAdjacentHTML("beforeend", '<div class="inlineTimer" id="qTimerInline">Time: --:--</div>');
+  setTimer(S.t.left);
+
+  if(q.type==="match_one"){
+    const wrap=document.createElement("div");
+    wrap.className="card"; wrap.style.marginTop="10px";
+    wrap.insertAdjacentHTML("beforeend", '<div class="small">Choose the correct letter (A–J).</div>');
+    const sel=document.createElement("select");
+    sel.disabled=locked;
+    sel.innerHTML='<option value="">— choose —</option>' + Object.keys(q.choices).sort().map(k=>'<option value="'+k+'">'+k+') '+esc(q.choices[k])+'</option>').join("");
+    if(saved && saved!=="__FORCED_WRONG__") sel.value=saved;
+    sel.addEventListener("change", ()=>{ if(S.lock[key]) return; S.ans[key]=sel.value; });
+    wrap.appendChild(sel);
+    if(locked){
+      const ok=(saved===q.answer);
+      sel.style.borderColor = ok ? "rgba(34,197,94,.55)" : "rgba(239,68,68,.55)";
+      sel.style.background = ok ? "rgba(34,197,94,.12)" : "rgba(239,68,68,.10)";
+    }
+    qbox.appendChild(wrap);
+  } else {
+    const group="g_"+key;
+    const chosen=(saved!==undefined && saved!=="__FORCED_WRONG__") ? Number(saved) : null;
+    q.options.forEach((opt,i)=>{
+      const row=document.createElement("label");
+      let extra="";
+      if(locked){
+        if(i===Number(q.answer)) extra+=" correct";
+        if(chosen===i && i!==Number(q.answer)) extra+=" wrong";
+      }
+      row.className="opt"+(locked?" locked":"")+extra;
+
+      const r=document.createElement("input");
+      r.type="radio"; r.name=group; r.value=String(i); r.disabled=locked;
+      if(chosen!==null && chosen===i) r.checked=true;
+
+      const span=document.createElement("div");
+      span.innerHTML="<b>"+String.fromCharCode(65+i)+"</b>. "+esc(opt);
+
+      row.appendChild(r); row.appendChild(span);
+      row.addEventListener("click", ()=>{ if(S.lock[key]) return; r.checked=true; S.ans[key]=String(i); });
+      qbox.appendChild(row);
+    });
+  }
+
+  qbox.insertAdjacentHTML("beforeend",
+    '<div class="feedbackRow">'+
+      '<span class="badgeNeutral" id="badgeResult">Result: —</span>'+
+      '<span class="badgeNeutral" id="badgeCount">Correct: '+S.score.correct+' • Incorrect: '+S.score.wrong+'</span>'+
+    '</div>');
+}
+
+function confirm(){
+  const q=qNow();
+  const key="q"+S.idx;
+  if(S.lock[key]) return;
+
+  if(q.type==="match_one"){
+    if(!S.ans[key]){ alert("Choose an option first."); return; }
+    const ok=(S.ans[key]===q.answer);
+    S.lock[key]=true;
+    clearT(); setTimer(null);
+    if(ok) S.score.correct++; else S.score.wrong++;
+    render(); updateBadges(ok); setMeta("Saved Q"+(S.idx+1));
+    return;
+  }
+
+  if(S.ans[key]===undefined){ alert("Choose an answer first."); return; }
+  const chosen=Number(S.ans[key]);
+  const ok=(chosen===Number(q.answer));
+  S.lock[key]=true;
+  clearT(); setTimer(null);
+  if(ok) S.score.correct++; else S.score.wrong++;
+  render(); updateBadges(ok); setMeta("Saved Q"+(S.idx+1));
+}
+
+function forceWrong(reason){
+  const key="q"+S.idx;
+  S.lock[key]=true;
+  S.ans[key]="__FORCED_WRONG__";
+}
+
+function nextQ(){ if(S.idx < S.sel.length-1){ S.idx++; render(); startT(); setMeta("In progress"); } else finish(); }
+
+function grade(){
+  let correct=0, total=S.sel.length;
+  for(let i=0;i<total;i++){
+    const gi=S.sel[i], q=DATA.bank[gi], a=S.ans["q"+i];
+    if(a===undefined || a==="__FORCED_WRONG__") continue;
+    if(q.type==="match_one"){ if(a===q.answer) correct++; }
+    else {
+      const sh=S.shuf[String(gi)];
+      const correctIdx = sh ? Number(sh.answer) : Number(q.answer);
+      if(Number(a)===correctIdx) correct++;
+    }
+  }
+  const pct = total ? (correct/total) : 0;
+  const g = 1 + 4*pct;
+  return {correct,total,pct,grade:Math.round(g*10)/10};
+}
+
+function finish(){
+  clearT(); setTimer(null);
+  const r=grade();
+  finalGrade.textContent=r.grade.toFixed(1)+" / 5.0";
+  finalMeta.textContent="Correct: "+r.correct+" / "+r.total+" • Accuracy: "+Math.round(r.pct*100)+"%";
+  securityLog.textContent=S.sec.inc.length ? S.sec.inc.join("\\n") : "No incidents.";
+  S.phase="results"; show("results"); setMeta("Done");
+}
+
+// Security
+function shouldTrip(){ return S.sec.started && S.phase==="quiz" && !S.sec.locked && Date.now()>=S.sec.ignoreUntil; }
+function logInc(msg){ const t=new Date().toLocaleString(); S.sec.inc.push("["+t+"] "+msg); securityPill.textContent="Security: INCIDENT"; }
+function lock(reason){
+  if(!shouldTrip()) return;
+  S.sec.locked=true;
+  logInc("LOCK: "+reason);
+  forceWrong("Security violation");
+  clearT(); setTimer(null);
+  lockReason.textContent = reason + " (Question counted as wrong.)";
+  resumeCodeInput.value="";
+  lockscreen.classList.add("active");
+}
+function unlock(){
+  const code=resumeCodeInput.value.trim();
+  if(code!==DATA.access_code){ alert("Incorrect code."); resumeCodeInput.value=""; return; }
+  resumeCodeInput.value="";
+  lockscreen.classList.remove("active");
+  S.sec.locked=false;
+  S.sec.ignoreUntil=Date.now()+1200;
+  nextQ();
+}
+document.addEventListener("visibilitychange", ()=>{ if(!shouldTrip()) return; if(document.hidden) lock("Tab/window was sent to background."); });
+window.addEventListener("blur", ()=>{ if(!shouldTrip()) return; lock("Window lost focus."); });
+window.addEventListener("pagehide", ()=>{ if(!shouldTrip()) return; lock("Page was hidden (pagehide)."); });
+window.addEventListener("focusout", ()=>{ if(!shouldTrip()) return; if(!document.hasFocus()) lock("Focus moved away from the page."); });
+setInterval(()=>{ if(!shouldTrip()) return; if(document.hidden || !document.hasFocus()) lock("Focus/visibility check failed."); }, 250);
+
+document.addEventListener("keydown", (e)=>{
+  if(S.phase!=="quiz") return;
+  const k=(e.key||"").toLowerCase();
+  const ctrl=e.ctrlKey || e.metaKey;
+  const blocked =
+    (ctrl && ["c","v","x","p","s","u","r","w","t","n"].includes(k)) ||
+    (e.key==="F12") ||
+    (ctrl && e.shiftKey && ["i","j","c"].includes(k)) ||
+    (e.key==="PrintScreen") ||
+    (ctrl && e.shiftKey && k==="s") ||
+    (e.metaKey && e.shiftKey && ["3","4","5"].includes(k));
+  if(blocked){ e.preventDefault(); lock("Blocked shortcut / capture attempt detected."); }
+});
+document.addEventListener("contextmenu", (e)=>{ if(S.phase==="quiz") e.preventDefault(); });
+document.addEventListener("copy", (e)=>{ if(S.phase==="quiz") e.preventDefault(); });
+document.addEventListener("cut", (e)=>{ if(S.phase==="quiz") e.preventDefault(); });
+document.addEventListener("paste", (e)=>{ if(S.phase==="quiz") e.preventDefault(); });
+
+// Flow
+function resetAll(){
+  clearT(); setTimer(null);
+  S.phase="code";
+  S.sec.started=false; S.sec.locked=false; S.sec.inc=[]; S.sec.ignoreUntil=0;
+  S.sel=[]; S.idx=0; S.ans={}; S.lock={}; S.shuf={}; S.score={correct:0,wrong:0};
+  codeInput.value=""; resumeCodeInput.value="";
+  securityPill.textContent="Security: OK";
+  setMeta("Not started");
+  show("code");
+  setTimeout(()=>{ try{ codeInput.focus(); }catch(e){} },120);
+}
+function unlockStart(){
+  const code=codeInput.value.trim();
+  if(code!==DATA.access_code){ alert("Incorrect code."); codeInput.value=""; codeInput.focus(); return; }
+  codeInput.value="";
+  show("start");
+  setMeta("Ready");
+}
+function startExam(){
+  S.sec.started=true;
+  pick();
+  S.phase="quiz";
+  show("quiz");
+  setMeta("25 random / 80");
+  render();
+  startT();
+}
+btnUnlock.addEventListener("click", unlockStart);
+codeInput.addEventListener("keydown", (e)=>{ if(e.key==="Enter"){ e.preventDefault(); unlockStart(); }});
+btnStart.addEventListener("click", startExam);
+btnConfirm.addEventListener("click", confirm);
+btnNext.addEventListener("click", nextQ);
+btnResume.addEventListener("click", unlock);
+resumeCodeInput.addEventListener("keydown", (e)=>{ if(e.key==="Enter"){ e.preventDefault(); unlock(); }});
+btnRestart.addEventListener("click", resetAll);
+btnRestart2.addEventListener("click", resetAll);
+
+resetAll();
+</script>
+</body>
+</html>
